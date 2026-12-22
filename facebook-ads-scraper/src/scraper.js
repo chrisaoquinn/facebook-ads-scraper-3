@@ -1,10 +1,13 @@
 import { AdLibraryTab, RetryableError } from './adLibrary.js';
 import { adLibraryUrl, pageAdsUrl, pageRef, searchTermUrl } from './input.js';
+import { adText, keywordMatcher } from './match.js';
 import { normalizeAd, normalizeDetails } from './parse.js';
 
 const MAX_TRIES = 6;
 /** With the advertiser limit on: give up on a search after this many ads in a row from advertisers that are already full. */
 export const MAX_FRUITLESS_ADS = 3000;
+/** The same for ads without the main keyword. Meta puts looser matches further down, so this can be shorter. */
+export const MAX_UNMATCHED_ADS = 1000;
 /** A search that keeps sending ads we already have is over. */
 const MAX_REPEATED_BATCHES = 5;
 
@@ -16,8 +19,17 @@ export async function runSearch(search, { settings, limiter, progress, newTab, s
     const { filters, maxAds, includeAdDetails } = settings;
     progress.saved ??= 0;
     progress.skipped ??= 0;
+    progress.unmatched ??= 0;
     progress.seen ??= {};
     const reachedMax = () => maxAds > 0 && progress.saved >= maxAds;
+
+    const mains = (search.mustContain ?? settings.mainKeywords ?? []).map(keywordMatcher);
+    const phrase = search.phrase ? keywordMatcher(search.phrase) : null;
+    const matches = (ad) => {
+        if (!mains.length && !phrase) return true;
+        const text = adText(ad);
+        return (!mains.length || mains.some((m) => m(text))) && (!phrase || phrase(text));
+    };
 
     let tries = 0;
     let emptyTries = 0;
@@ -46,7 +58,9 @@ export async function runSearch(search, { settings, limiter, progress, newTab, s
                     progress.seen[id] = 1;
                     fresh++;
                     const ad = normalizeAd(raw, search);
-                    if (limiter.accept(ad)) keep.push(ad);
+                    // Checked first, so an ad that does not match never uses up its advertiser's limit.
+                    if (!target.adId && !matches(ad)) progress.unmatched++;
+                    else if (limiter.accept(ad)) keep.push(ad);
                     else progress.skipped++;
                 }
                 if (includeAdDetails) {
@@ -75,12 +89,13 @@ export async function runSearch(search, { settings, limiter, progress, newTab, s
                 const { kept, fresh } = await handleBatch(rawAds);
                 fruitless = kept ? 0 : fruitless + fresh;
                 repeated = fresh ? 0 : repeated + 1;
-                log.info(`"${search.value}": ${progress.saved} ads saved${progress.skipped ? `, ${progress.skipped} skipped by the advertiser limit` : ''}.`);
+                log.info(`"${search.value}": ${progress.saved} ads saved${progress.skipped ? `, ${progress.skipped} skipped by the advertiser limit` : ''}${progress.unmatched ? `, ${progress.unmatched} without the keywords` : ''}.`);
                 if (reachedMax()) break;
                 if (target.pageId && limiter.isFull(target.pageId)) break;
                 if (repeated >= MAX_REPEATED_BATCHES) break;
-                if (limiter.enabled && fruitless >= MAX_FRUITLESS_ADS) {
-                    log.warning(`"${search.value}": stopped early. The last ${fruitless} ads were all from advertisers already at the limit.`);
+                const filtered = mains.length || phrase;
+                if ((filtered && fruitless >= MAX_UNMATCHED_ADS) || (limiter.enabled && fruitless >= MAX_FRUITLESS_ADS)) {
+                    log.warning(`"${search.value}": stopped early. None of the last ${fruitless} ads could be used (${filtered ? 'keywords missing or ' : ''}advertiser already at the limit).`);
                     break;
                 }
             }
@@ -104,7 +119,7 @@ export async function runSearch(search, { settings, limiter, progress, newTab, s
 }
 
 async function findTarget(search, filters, newTab, log) {
-    if (search.type === 'searchTerm') return { url: searchTermUrl(search.value, filters) };
+    if (search.type === 'searchTerm') return { url: searchTermUrl(search.query ?? search.value, search.query ? { ...filters, exactPhrase: false } : filters) };
     if (search.type === 'adLibraryUrl') return adLibraryUrl(search.value, filters);
 
     const ref = pageRef(search.value);

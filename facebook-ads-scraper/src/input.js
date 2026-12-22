@@ -1,3 +1,5 @@
+import { without } from './match.js';
+
 export const ORIGIN = process.env.AD_LIBRARY_ORIGIN || 'https://www.facebook.com';
 
 const AD_TYPES = ['all', 'political_and_issue_ads', 'housing_ads', 'employment_ads', 'credit_ads'];
@@ -69,6 +71,13 @@ function count(value, fallback, field) {
     return n;
 }
 
+/** Main keywords alone are searched as they are, unless there is something else to go through. */
+function termsFor(input) {
+    const terms = strings(input.searchTerms);
+    if (terms.length || strings(input.pageUrls).length || strings(input.adLibraryUrls).length) return terms;
+    return [''];
+}
+
 function oneOf(value, allowed, field) {
     if (!allowed.includes(value)) throw new InputError(`"${field}" must be one of: ${allowed.join(', ')}.`);
     return value;
@@ -93,12 +102,13 @@ export function parseInput(raw, now = new Date()) {
     if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) throw new InputError('"Shown from" is later than "Shown until".');
 
     const unique = (values, type) => [...new Set(strings(values))].map((value) => ({ type, value }));
+    const mainKeywords = [...new Set(strings(input.mainKeywords))];
     const searches = [
-        ...unique(input.searchTerms, 'searchTerm'),
+        ...(mainKeywords.length ? combine(mainKeywords, termsFor(input), filters.exactPhrase) : unique(input.searchTerms, 'searchTerm')),
         ...unique(input.pageUrls, 'pageUrl'),
         ...unique(input.adLibraryUrls, 'adLibraryUrl'),
     ];
-    if (!searches.length) throw new InputError('Add at least one search term, advertiser Page or Ad Library URL.');
+    if (!searches.length) throw new InputError('Add at least one main keyword, search term, advertiser Page or Ad Library URL.');
     for (const s of searches) {
         if (s.type === 'adLibraryUrl') adLibraryUrl(s.value, filters, now);
         if (s.type === 'pageUrl') pageRef(s.value);
@@ -106,11 +116,34 @@ export function parseInput(raw, now = new Date()) {
     return {
         searches,
         filters,
+        mainKeywords,
         maxAds: count(input.maxAds, 100, 'maxAds'),
         maxAdsPerAdvertiser: count(input.maxAdsPerAdvertiser, 0, 'maxAdsPerAdvertiser'),
         includeAdDetails: Boolean(input.includeAdDetails),
         proxyConfiguration: input.proxyConfiguration ?? { useApifyProxy: true, apifyProxyGroups: ['RESIDENTIAL'] },
     };
+}
+
+/**
+ * Every main keyword with every search term, each as one search.
+ * Meta gets all the words in any order; the exact checks are done on the ads that come back.
+ */
+function combine(mainKeywords, terms, exactPhrase) {
+    const searches = new Map();
+    for (const main of mainKeywords) {
+        // With Pages or URLs only, the main keywords are just a filter, so there may be no terms.
+        for (const term of new Set(terms.map((t) => without(t, main)))) {
+            const value = term ? `${main} + ${term}` : main;
+            searches.set(value.toLowerCase(), {
+                type: 'searchTerm',
+                value,
+                query: term ? `${term} ${main}` : main,
+                mustContain: [main],
+                phrase: term && exactPhrase ? term : null,
+            });
+        }
+    }
+    return [...searches.values()];
 }
 
 function applyFilters(params, f, now) {

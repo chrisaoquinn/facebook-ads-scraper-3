@@ -57,9 +57,11 @@ await browser?.close();
 const all = Object.values(state.searches);
 const saved = all.reduce((sum, p) => sum + (p.saved ?? 0), 0);
 const skipped = all.reduce((sum, p) => sum + (p.skipped ?? 0), 0);
+const unmatched = all.reduce((sum, p) => sum + (p.unmatched ?? 0), 0);
 const message = [
     `${saved} ads saved`,
     skipped && `${skipped} skipped by the advertiser limit`,
+    unmatched && `${unmatched} left out without the keywords`,
     failed.length && `${failed.length} of ${settings.searches.length} searches failed: ${failed.join(', ')}`,
 ].filter(Boolean).join('; ');
 

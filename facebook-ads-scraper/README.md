@@ -2,9 +2,9 @@
 
 Scrapes ads from Meta's public Ad Library by keyword, advertiser Page or Ad Library URL. No Facebook login.
 
-It takes the same input and returns the same fields as `socialscrapers/facebook-ads-library-scraper`, plus one new setting: **Max ads per advertiser**.
+It takes the same input and returns the same fields as `socialscrapers/facebook-ads-library-scraper`, plus two new settings: **Max ads per advertiser** and **Main keywords**.
 
-## The new setting
+## Max ads per advertiser
 
 ```json
 {
@@ -23,6 +23,21 @@ This returns up to 50 ads from 50 different advertisers. If Nike runs 5 ads, you
 - Skipped ads do not count towards `maxAds`. The search goes on until it has enough.
 - An advertiser is one Facebook Page. "Nike" and "Nike Football" are two Pages, so each has its own limit.
 - A search stops after 3,000 ads in a row from advertisers already at the limit. The log says so when it happens.
+
+## Main and secondary keywords
+
+```json
+{
+  "mainKeywords": ["Los Angeles"],
+  "searchTerms": ["coffee shop", "auto repair"],
+  "country": "US",
+  "maxAdsPerAdvertiser": 1
+}
+```
+
+This runs one search per pair and keeps only ads whose text contains "Los Angeles". With `exactPhrase` on, the search term must be in the ad too. Several main keywords mean "at least one of them".
+
+This is about the ad's words, not where it was shown: Meta does not offer a city filter for ordinary ads. A search stops after 1,000 ads in a row that could not be used.
 
 ## Put it on Apify
 
