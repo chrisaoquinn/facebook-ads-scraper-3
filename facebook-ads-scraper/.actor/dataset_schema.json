@@ -1,0 +1,28 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Ads",
+      "transformation": {
+        "fields": ["pageName", "title", "body", "ctaText", "linkUrl", "startDate", "isActive", "publisherPlatforms", "displayFormat", "url", "input"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "pageName": { "label": "Advertiser" },
+          "title": { "label": "Headline" },
+          "body": { "label": "Text" },
+          "ctaText": { "label": "Button" },
+          "linkUrl": { "label": "Destination", "format": "link" },
+          "startDate": { "label": "Started", "format": "date" },
+          "isActive": { "label": "Active", "format": "boolean" },
+          "publisherPlatforms": { "label": "Platforms", "format": "array" },
+          "displayFormat": { "label": "Format" },
+          "url": { "label": "Ad", "format": "link" },
+          "input": { "label": "Found through" }
+        }
+      }
+    }
+  }
+}

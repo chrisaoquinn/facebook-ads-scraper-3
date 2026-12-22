@@ -1,0 +1,149 @@
+{
+  "title": "Facebook Ads Library Scraper input",
+  "description": "Search Meta's public Ad Library by keyword, advertiser Page or Ad Library URL. Fill in at least one of the first three fields.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "searchTerms": {
+      "title": "Search terms",
+      "type": "array",
+      "description": "Keywords to look for. Each one is a separate search.",
+      "editor": "stringList",
+      "items": { "type": "string" },
+      "prefill": ["running shoes"]
+    },
+    "pageUrls": {
+      "title": "Advertiser Pages",
+      "type": "array",
+      "description": "Facebook Page URLs or numeric Page ids. The numeric id (<code>view_all_page_id</code> in an Ad Library link) is the most reliable.",
+      "editor": "stringList",
+      "items": { "type": "string" }
+    },
+    "adLibraryUrls": {
+      "title": "Ad Library URLs",
+      "type": "array",
+      "description": "Searches copied from <code>https://www.facebook.com/ads/library/</code>. Filters in the URL win; anything it leaves out comes from the fields below. A link with <code>?id=...</code> returns that one ad.",
+      "editor": "stringList",
+      "items": { "type": "string" }
+    },
+    "maxAdsPerAdvertiser": {
+      "title": "Max ads per advertiser",
+      "type": "integer",
+      "description": "The most ads to return from any one advertiser (Facebook Page) in the whole run. With 1, Nike running 5 ads gives you 1 Nike ad. The first ones in the chosen sort order are kept. 0 = no limit.",
+      "default": 0,
+      "minimum": 0,
+      "unit": "ads"
+    },
+    "maxAds": {
+      "title": "Max ads per search",
+      "type": "integer",
+      "description": "How many ads to return for each search term, Page and URL. Ads skipped by the advertiser limit do not count. 0 = every ad.",
+      "default": 100,
+      "prefill": 20,
+      "minimum": 0,
+      "unit": "ads"
+    },
+    "country": {
+      "title": "Country",
+      "type": "string",
+      "description": "Two-letter country code such as <code>US</code>, or <code>ALL</code>.",
+      "editor": "textfield",
+      "default": "ALL",
+      "pattern": "^([A-Za-z]{2}|ALL|all|All)$",
+      "sectionCaption": "Filters"
+    },
+    "adType": {
+      "title": "Ad category",
+      "type": "string",
+      "description": "All ads, or one of the special categories.",
+      "editor": "select",
+      "enum": ["all", "political_and_issue_ads", "housing_ads", "employment_ads", "credit_ads"],
+      "enumTitles": ["All ads", "Issues, elections or politics", "Housing", "Employment", "Credit"],
+      "default": "all"
+    },
+    "activeStatus": {
+      "title": "Active status",
+      "type": "string",
+      "description": "Ads running now, stopped ads, or both.",
+      "editor": "select",
+      "enum": ["active", "inactive", "all", ""],
+      "enumTitles": ["Active ads", "Inactive ads", "Active and inactive ads", "Active and inactive ads (empty value)"],
+      "default": "active"
+    },
+    "mediaType": {
+      "title": "Media type",
+      "type": "string",
+      "description": "Only ads with this kind of media.",
+      "editor": "select",
+      "enum": ["all", "image", "video", "meme", "image_and_meme", "none"],
+      "enumTitles": ["All media", "Images", "Videos", "Memes", "Images and memes", "No image or video"],
+      "default": "all"
+    },
+    "exactPhrase": {
+      "title": "Exact phrase",
+      "type": "boolean",
+      "description": "Match each search term as an exact phrase.",
+      "default": false
+    },
+    "dateFrom": {
+      "title": "Shown from",
+      "type": "string",
+      "description": "Only ads shown on or after this day: a date (<code>2026-01-31</code>) or an age (<code>30 days</code>, <code>2w</code>, <code>3 months</code>).",
+      "editor": "datepicker",
+      "dateType": "absoluteOrRelative",
+      "nullable": true
+    },
+    "dateTo": {
+      "title": "Shown until",
+      "type": "string",
+      "description": "Only ads shown on or before this day. Same formats as above.",
+      "editor": "datepicker",
+      "dateType": "absoluteOrRelative",
+      "nullable": true
+    },
+    "platforms": {
+      "title": "Platforms",
+      "type": "array",
+      "description": "Only ads shown on these platforms. Empty = every platform.",
+      "editor": "select",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["facebook", "instagram", "audience_network", "messenger", "threads", "whatsapp"],
+        "enumTitles": ["Facebook", "Instagram", "Audience Network", "Messenger", "Threads", "WhatsApp"]
+      }
+    },
+    "languages": {
+      "title": "Ad languages",
+      "type": "array",
+      "description": "Two-letter codes such as en, es or de. Empty = every language.",
+      "editor": "stringList",
+      "items": { "type": "string" }
+    },
+    "sortBy": {
+      "title": "Sort by",
+      "type": "string",
+      "description": "Also decides which ads are kept when the advertiser limit applies.",
+      "editor": "select",
+      "enum": ["default", "impressions_high", "impressions_low"],
+      "enumTitles": ["Ad Library order", "Most impressions first", "Fewest impressions first"],
+      "default": "default"
+    },
+    "includeAdDetails": {
+      "title": "Include ad details",
+      "type": "boolean",
+      "description": "Also read each returned ad's details: audience breakdowns, EU reach and targeting, payer and beneficiary, Page facts. Slower: one more request per ad.",
+      "default": false,
+      "sectionCaption": "Advanced"
+    },
+    "proxyConfiguration": {
+      "title": "Proxy configuration",
+      "type": "object",
+      "description": "Residential proxies are recommended. Apify Proxy without a group is switched to RESIDENTIAL. The traffic is billed to your Apify account.",
+      "editor": "proxy",
+      "default": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] },
+      "prefill": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+    }
+  },
+  "required": []
+}
