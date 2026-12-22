@@ -16,7 +16,7 @@ export class AdLibraryTab {
         const tab = new AdLibraryTab();
         Object.assign(tab, {
             context, page, log, queue: [], documents: [], searchTemplate: null, detailsTemplate: null, detailsFailed: false,
-            timeouts: { load: 60_000, scroll: 20_000, details: 15_000, pause: 700, ...timeouts },
+            timeouts: { load: 60_000, refused: 10_000, scroll: 20_000, details: 15_000, pause: 700, ...timeouts },
         });
         // Pictures and videos are never needed: their links are in the data. Skipping them saves proxy traffic.
         await page.route('**/*', (route) => (SKIPPED.has(route.request().resourceType()) ? route.abort() : route.continue()));
@@ -84,8 +84,11 @@ export class AdLibraryTab {
     /** Yields batches of raw ads, in the Ad Library's order, until the search ends. */
     async* search(url) {
         await this.goto(url);
-        let batch = await this.waitFor(() => this.queue.shift(), this.timeouts.load);
-        if (!batch) throw new RetryableError(this.blockedReason());
+        // A refused page rarely recovers, so do not spend the whole waiting time on it.
+        const giveUp = Date.now() + this.timeouts.refused;
+        const refused = () => Date.now() > giveUp && this.documents.at(-1)?.status >= 400;
+        let batch = await this.waitFor(() => this.queue.shift() ?? (refused() && 'refused'), this.timeouts.load);
+        if (!batch || batch === 'refused') throw new RetryableError(this.blockedReason());
         yield batch.ads;
 
         while (batch.hasNext) {

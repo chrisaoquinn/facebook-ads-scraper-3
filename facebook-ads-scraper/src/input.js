@@ -78,6 +78,25 @@ function termsFor(input) {
     return [''];
 }
 
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' });
+const LANGUAGES = new Map();
+for (const a of 'abcdefghijklmnopqrstuvwxyz') {
+    for (const b of 'abcdefghijklmnopqrstuvwxyz') {
+        const name = languageNames.of(a + b);
+        // Old codes such as "iw" share a name with the current one, so the code must be its own standard form.
+        if (name && Intl.getCanonicalLocales(a + b)[0] === a + b) LANGUAGES.set(name.toLowerCase(), a + b);
+    }
+}
+
+/** "en", "EN", "en-US" or "English" -> "en". Meta silently returns no ads for anything but a code. */
+function languageCode(value) {
+    const s = value.trim().toLowerCase();
+    if (LANGUAGES.has(s)) return LANGUAGES.get(s);
+    const code = s.split(/[-_]/)[0];
+    if ([...LANGUAGES.values()].includes(code)) return code;
+    throw new InputError(`"${value}" is not a language I know. Use a code such as en or es, or an English name such as Spanish.`);
+}
+
 function oneOf(value, allowed, field) {
     if (!allowed.includes(value)) throw new InputError(`"${field}" must be one of: ${allowed.join(', ')}.`);
     return value;
@@ -96,7 +115,7 @@ export function parseInput(raw, now = new Date()) {
         dateFrom: parseDay(input.dateFrom, now),
         dateTo: parseDay(input.dateTo, now),
         platforms: strings(input.platforms).map((p) => oneOf(p.toLowerCase(), PLATFORMS, 'platforms')),
-        languages: strings(input.languages).map((l) => l.toLowerCase()),
+        languages: [...new Set(strings(input.languages).map(languageCode))],
         sortBy: oneOf(input.sortBy || 'default', ['default', 'impressions_high', 'impressions_low'], 'sortBy'),
     };
     if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) throw new InputError('"Shown from" is later than "Shown until".');
