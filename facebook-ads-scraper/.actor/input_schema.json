@@ -4,27 +4,44 @@
   "type": "object",
   "schemaVersion": 1,
   "properties": {
-    "searchTerms": {
-      "title": "Search terms",
+    "mainKeywords": {
+      "title": "Main keywords (must appear in the ad)",
       "type": "array",
-      "description": "Keywords to look for. Each one is a separate search.",
+      "description": "Only return ads whose text contains at least one of these, for example <code>Los Angeles</code>. Each one is searched together with each search term below. Checked in the Page name, ad text, headline, description, shown domain, hashtags and carousel cards. Capitals and spaces do not matter, except for short names such as <code>LA</code>, which must be in capitals.",
       "editor": "stringList",
-      "items": { "type": "string" },
-      "prefill": ["running shoes"]
+      "items": {
+        "type": "string"
+      }
+    },
+    "searchTerms": {
+      "title": "Search terms (secondary keywords)",
+      "type": "array",
+      "description": "What to look for, such as <code>coffee shop</code> or <code>auto repair</code>. Each one is a separate search. No need to repeat the main keyword.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "running shoes"
+      ]
     },
     "pageUrls": {
       "title": "Advertiser Pages",
       "type": "array",
       "description": "Facebook Page URLs or numeric Page ids. The numeric id (<code>view_all_page_id</code> in an Ad Library link) is the most reliable.",
       "editor": "stringList",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "adLibraryUrls": {
       "title": "Ad Library URLs",
       "type": "array",
       "description": "Searches copied from <code>https://www.facebook.com/ads/library/</code>. Filters in the URL win; anything it leaves out comes from the fields below. A link with <code>?id=...</code> returns that one ad.",
       "editor": "stringList",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "maxAdsPerAdvertiser": {
       "title": "Max ads per advertiser",
@@ -37,7 +54,7 @@
     "maxAds": {
       "title": "Max ads per search",
       "type": "integer",
-      "description": "How many ads to return for each search term, Page and URL. Ads skipped by the advertiser limit do not count. 0 = every ad.",
+      "description": "How many ads to return for each search (each main keyword and search term pair, Page or URL). Skipped ads do not count. 0 = every ad.",
       "default": 100,
       "prefill": 20,
       "minimum": 0,
@@ -57,8 +74,20 @@
       "type": "string",
       "description": "All ads, or one of the special categories.",
       "editor": "select",
-      "enum": ["all", "political_and_issue_ads", "housing_ads", "employment_ads", "credit_ads"],
-      "enumTitles": ["All ads", "Issues, elections or politics", "Housing", "Employment", "Credit"],
+      "enum": [
+        "all",
+        "political_and_issue_ads",
+        "housing_ads",
+        "employment_ads",
+        "credit_ads"
+      ],
+      "enumTitles": [
+        "All ads",
+        "Issues, elections or politics",
+        "Housing",
+        "Employment",
+        "Credit"
+      ],
       "default": "all"
     },
     "activeStatus": {
@@ -66,8 +95,18 @@
       "type": "string",
       "description": "Ads running now, stopped ads, or both.",
       "editor": "select",
-      "enum": ["active", "inactive", "all", ""],
-      "enumTitles": ["Active ads", "Inactive ads", "Active and inactive ads", "Active and inactive ads (empty value)"],
+      "enum": [
+        "active",
+        "inactive",
+        "all",
+        ""
+      ],
+      "enumTitles": [
+        "Active ads",
+        "Inactive ads",
+        "Active and inactive ads",
+        "Active and inactive ads (empty value)"
+      ],
       "default": "active"
     },
     "mediaType": {
@@ -75,14 +114,28 @@
       "type": "string",
       "description": "Only ads with this kind of media.",
       "editor": "select",
-      "enum": ["all", "image", "video", "meme", "image_and_meme", "none"],
-      "enumTitles": ["All media", "Images", "Videos", "Memes", "Images and memes", "No image or video"],
+      "enum": [
+        "all",
+        "image",
+        "video",
+        "meme",
+        "image_and_meme",
+        "none"
+      ],
+      "enumTitles": [
+        "All media",
+        "Images",
+        "Videos",
+        "Memes",
+        "Images and memes",
+        "No image or video"
+      ],
       "default": "all"
     },
     "exactPhrase": {
       "title": "Exact phrase",
       "type": "boolean",
-      "description": "Match each search term as an exact phrase.",
+      "description": "Match each search term as an exact phrase. With main keywords, ads must then contain both the main keyword and the search term.",
       "default": false
     },
     "dateFrom": {
@@ -109,8 +162,22 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "enum": ["facebook", "instagram", "audience_network", "messenger", "threads", "whatsapp"],
-        "enumTitles": ["Facebook", "Instagram", "Audience Network", "Messenger", "Threads", "WhatsApp"]
+        "enum": [
+          "facebook",
+          "instagram",
+          "audience_network",
+          "messenger",
+          "threads",
+          "whatsapp"
+        ],
+        "enumTitles": [
+          "Facebook",
+          "Instagram",
+          "Audience Network",
+          "Messenger",
+          "Threads",
+          "WhatsApp"
+        ]
       }
     },
     "languages": {
@@ -118,15 +185,25 @@
       "type": "array",
       "description": "Two-letter codes such as en, es or de. Empty = every language.",
       "editor": "stringList",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "sortBy": {
       "title": "Sort by",
       "type": "string",
       "description": "Also decides which ads are kept when the advertiser limit applies.",
       "editor": "select",
-      "enum": ["default", "impressions_high", "impressions_low"],
-      "enumTitles": ["Ad Library order", "Most impressions first", "Fewest impressions first"],
+      "enum": [
+        "default",
+        "impressions_high",
+        "impressions_low"
+      ],
+      "enumTitles": [
+        "Ad Library order",
+        "Most impressions first",
+        "Fewest impressions first"
+      ],
       "default": "default"
     },
     "includeAdDetails": {
@@ -141,8 +218,18 @@
       "type": "object",
       "description": "Residential proxies are recommended. Apify Proxy without a group is switched to RESIDENTIAL. The traffic is billed to your Apify account.",
       "editor": "proxy",
-      "default": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] },
-      "prefill": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+      "default": {
+        "useApifyProxy": true,
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ]
+      },
+      "prefill": {
+        "useApifyProxy": true,
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ]
+      }
     }
   },
   "required": []
